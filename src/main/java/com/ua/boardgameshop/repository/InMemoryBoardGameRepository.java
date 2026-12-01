@@ -3,7 +3,7 @@ package com.ua.boardgameshop.repository;
 import com.ua.boardgameshop.domain.BoardGame;
 import org.springframework.stereotype.Repository;
 
-import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -18,7 +18,17 @@ public class InMemoryBoardGameRepository implements BoardGameRepository {
 
     @Override
     public List<BoardGame> findAll() {
-        return new ArrayList<>(storage.values());
+        return storage.values().stream()
+                .sorted(Comparator.comparing(BoardGame::getId))
+                .toList();
+    }
+
+    @Override
+    public List<BoardGame> findByCategory(String category) {
+        return storage.values().stream()
+                .filter(g -> category.equalsIgnoreCase(g.getCategory()))
+                .sorted(Comparator.comparing(BoardGame::getId))
+                .toList();
     }
 
     @Override
@@ -33,5 +43,10 @@ public class InMemoryBoardGameRepository implements BoardGameRepository {
         }
         storage.put(game.getId(), game);
         return game;
+    }
+
+    @Override
+    public boolean deleteById(Long id) {
+        return storage.remove(id) != null;
     }
 }
