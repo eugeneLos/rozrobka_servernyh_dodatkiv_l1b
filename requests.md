@@ -88,3 +88,120 @@ curl -i -X POST http://localhost:8080/api/games \
 ```bash
 curl -i http://localhost:8080/api/games/abc
 ```
+
+---
+
+# Модуль 2: PostgreSQL, пагінація, VIEW і функція
+
+Перед запитами: `docker compose up -d` і `./mvnw spring-boot:run`.
+Після міграцій у базі 23 гри (20 з `002-seed`, 3 з `003-seed-more`).
+
+## 10. Сторінка 0 (перші 5 карток за ціною, від найдорожчої) → `200`
+
+```bash
+curl -s "http://localhost:8080/api/games/page?page=0&size=5&sort=price,desc"
+```
+
+Очікувано (скорочено):
+
+```json
+{
+  "content": [
+    { "id": 20, "name": "Ґлумгейвен: Щелепи Лева", "price": 2690.00, ... },
+    { "id": 14, "name": "Острів духів", "price": 2490.00, ... },
+    { "id": 10, "name": "Тераформування Марса", "price": 2350.00, ... },
+    { "id": 16, "name": "Агрікола", "price": 2290.00, ... },
+    { "id": 11, "name": "Крила", "price": 2190.00, ... }
+  ],
+  "page": 0, "size": 5, "totalElements": 23, "totalPages": 5
+}
+```
+
+## 11. Сторінка 1 (наступні 5) → `200`
+
+```bash
+curl -s "http://localhost:8080/api/games/page?page=1&size=5&sort=price,desc"
+```
+
+Очікувано: інші 5 ігор (`Квиток на потяг: Європа` 1850.00, `Рейдери Північного моря` 1690.00,
+`Колонізатори (Catan)` 1490.00, `Пандемія` 1390.00, `Таємний Гітлер` 1380.00), `"page": 1`,
+ті самі `totalElements: 23` і `totalPages: 5`.
+
+## 12. Кілька полів сортування та типові значення
+
+```bash
+# спочатку за категорією, всередині — за назвою
+curl -s "http://localhost:8080/api/games/page?sort=category,asc&sort=name,asc"
+
+# без параметрів: page=0, size=10, sort=id
+curl -s "http://localhost:8080/api/games/page"
+```
+
+## 13. Фільтри + пагінація → `200`
+
+```bash
+# категорія (без урахування регістру)
+curl -s "http://localhost:8080/api/games/page?category=Кооперативна&sort=price,asc"
+
+# частина назви видавця
+curl -s "http://localhost:8080/api/games/page?publisher=lookout"
+
+# обидва фільтри разом
+curl -s "http://localhost:8080/api/games/page?category=Економічна%20стратегія&publisher=lookout"
+```
+
+## 14. Некоректне поле сортування → `400`
+
+```bash
+curl -i "http://localhost:8080/api/games/page?sort=foo"
+```
+
+```json
+{ "status": 400, "error": "Bad Request", "message": "Некоректне поле сортування 'foo'", "details": [] }
+```
+
+## 15. SQL-view `quick_board_games` (ігри до 45 хв) → `200`
+
+```bash
+curl -s "http://localhost:8080/api/games/quick?size=5&sort=playTimeMinutes,asc"
+```
+
+## 16. Збережена функція `count_games_by_category` → `200`
+
+```bash
+curl -s "http://localhost:8080/api/games/stats/count?category=Кооперативна"
+```
+
+```json
+{ "category": "Кооперативна", "count": 4 }
+```
+
+## 17. Перевірка персистентності
+
+```bash
+# 1) створити гру
+curl -i -X POST http://localhost:8080/api/games \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Тест персистентності","publisher":"X","price":100,"playersRange":"2","playTimeMinutes":10,"category":"Тест"}'
+
+# 2) зупинити застосунок (Ctrl+C) і запустити знову: ./mvnw spring-boot:run
+
+# 3) гра лишилась (id 24 — перший вільний після seed)
+curl -s http://localhost:8080/api/games/24
+
+# 4) рядок у самій БД
+docker exec -it boardgame-shop-db psql -U boardgame -d boardgames \
+  -c "SELECT id, name, price FROM board_games ORDER BY id DESC LIMIT 3;"
+```
+
+## 18. Що застосував Liquibase
+
+```bash
+docker exec -it boardgame-shop-db psql -U boardgame -d boardgames \
+  -c "SELECT id, author, filename FROM databasechangelog ORDER BY orderexecuted;"
+
+# view і функція прямо в psql
+docker exec -it boardgame-shop-db psql -U boardgame -d boardgames \
+  -c "SELECT name, play_time_minutes FROM quick_board_games ORDER BY play_time_minutes;" \
+  -c "SELECT count_games_by_category('Кооперативна');"
+```

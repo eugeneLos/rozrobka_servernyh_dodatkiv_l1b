@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: boardgame-shop
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/boardgames
+    username: boardgame
+    password: boardgame
+
+  jpa:
+    hibernate:
+      ddl-auto: validate        # схему веде Liquibase; Hibernate лише звіряє її із сутностями
+    open-in-view: false         # OSIV вимкнено: усі ліниві дані — лише в межах транзакцій сервісу
+
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+  data:
+    web:
+      pageable:
+        max-page-size: 100      # захист від ?size=100000
+
+server:
+  port: 8080

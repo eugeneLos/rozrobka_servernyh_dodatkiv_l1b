@@ -1,0 +1,37 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-view-quick-board-games
+      author: yevhen.loskutov
+      comment: VIEW — ігри на швидку партію (до 45 хвилин)
+      changes:
+        - createView:
+            viewName: quick_board_games
+            replaceIfExists: true
+            selectQuery: >
+              SELECT id, name, publisher, price, players_range, play_time_minutes,
+                     thumbnail_url, rules_summary, category
+              FROM board_games
+              WHERE play_time_minutes <= 45
+      rollback:
+        - dropView:
+            viewName: quick_board_games
+
+  - changeSet:
+      id: 004-create-function-count-games-by-category
+      author: yevhen.loskutov
+      comment: Збережена функція — кількість ігор у категорії (без урахування регістру)
+      changes:
+        - sql:
+            splitStatements: false
+            stripComments: false
+            sql: |
+              CREATE OR REPLACE FUNCTION count_games_by_category(p_category VARCHAR)
+              RETURNS BIGINT
+              LANGUAGE sql
+              STABLE
+              AS $$
+                SELECT count(*) FROM board_games WHERE lower(category) = lower(p_category);
+              $$;
+      rollback:
+        - sql:
+            sql: "DROP FUNCTION IF EXISTS count_games_by_category(VARCHAR)"

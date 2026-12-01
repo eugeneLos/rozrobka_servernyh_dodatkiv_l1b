@@ -4,11 +4,17 @@ import com.ua.boardgameshop.domain.BoardGame;
 import com.ua.boardgameshop.repository.BoardGameRepository;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
+/**
+ * Стартові дані для профілю {@code inmemory}. У PostgreSQL дані створює Liquibase
+ * (002/003-seed-*.yaml), тому з JPA-сховищем сидер не запускається.
+ */
 @Component
+@Profile("inmemory")
 public class BoardGameSeeder implements ApplicationRunner {
 
     private final BoardGameRepository repository;

@@ -1,11 +1,17 @@
 package com.ua.boardgameshop.web;
 
 import com.ua.boardgameshop.exception.BoardGameNotFoundException;
+import com.ua.boardgameshop.exception.UnsupportedSortException;
 import com.ua.boardgameshop.service.BoardGameService;
 import com.ua.boardgameshop.web.dto.BoardGameCardDto;
 import com.ua.boardgameshop.web.dto.BoardGameDetailDto;
 import com.ua.boardgameshop.web.dto.BoardGameRequest;
+import com.ua.boardgameshop.web.dto.CategoryCountDto;
+import com.ua.boardgameshop.web.dto.PageDto;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -16,8 +22,10 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -224,5 +232,101 @@ class BoardGameControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Not Found"));
+    }
+
+    // ---------- GET /page ----------
+
+    @Test
+    void page_buildsPageableFromRequestParams() throws Exception {
+        when(boardGameService.findPage(isNull(), isNull(), any(Pageable.class))).thenReturn(new PageDto<>(
+                List.of(new BoardGameCardDto(20L, "Ґлумгейвен", "Cephalofair Games",
+                        new BigDecimal("2690.00"), "/images/games/jaws-of-the-lion.jpg")),
+                1, 2, 23, 12));
+
+        mockMvc.perform(get("/api/games/page")
+                        .param("page", "1").param("size", "2").param("sort", "price,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].id").value(20))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalElements").value(23))
+                .andExpect(jsonPath("$.totalPages").value(12));
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(boardGameService).findPage(isNull(), isNull(), captor.capture());
+        Pageable pageable = captor.getValue();
+        assertThat(pageable.getPageNumber()).isEqualTo(1);
+        assertThat(pageable.getPageSize()).isEqualTo(2);
+        assertThat(pageable.getSort().getOrderFor("price").getDirection()).isEqualTo(Sort.Direction.DESC);
+    }
+
+    @Test
+    void page_withoutParams_usesDefaults() throws Exception {
+        when(boardGameService.findPage(any(), any(), any(Pageable.class)))
+                .thenReturn(new PageDto<>(List.of(), 0, 10, 0, 0));
+
+        mockMvc.perform(get("/api/games/page"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(boardGameService).findPage(isNull(), isNull(), captor.capture());
+        assertThat(captor.getValue().getPageNumber()).isZero();
+        assertThat(captor.getValue().getPageSize()).isEqualTo(10);
+        assertThat(captor.getValue().getSort().getOrderFor("id")).isNotNull();
+    }
+
+    @Test
+    void page_passesFiltersToService() throws Exception {
+        when(boardGameService.findPage(eq("Кооперативна"), eq("games"), any(Pageable.class)))
+                .thenReturn(new PageDto<>(List.of(), 0, 10, 0, 0));
+
+        mockMvc.perform(get("/api/games/page").param("category", "Кооперативна").param("publisher", "games"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void page_unsupportedSort_returns400() throws Exception {
+        when(boardGameService.findPage(any(), any(), any(Pageable.class)))
+                .thenThrow(new UnsupportedSortException("foo"));
+
+        mockMvc.perform(get("/api/games/page").param("sort", "foo"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Некоректне поле сортування 'foo'"));
+    }
+
+    // ---------- view / function ----------
+
+    @Test
+    void quick_returnsPageFromView() throws Exception {
+        when(boardGameService.findQuickGames(any(Pageable.class))).thenReturn(new PageDto<>(
+                List.of(new BoardGameCardDto(7L, "Кодові імена", "Czech Games Edition",
+                        new BigDecimal("590.00"), "/images/games/codenames.jpg")),
+                0, 10, 1, 1));
+
+        mockMvc.perform(get("/api/games/quick"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].name").value("Кодові імена"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void countByCategory_returnsFunctionResult() throws Exception {
+        when(boardGameService.countByCategory("Кооперативна"))
+                .thenReturn(new CategoryCountDto("Кооперативна", 5));
+
+        mockMvc.perform(get("/api/games/stats/count").param("category", "Кооперативна"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.category").value("Кооперативна"))
+                .andExpect(jsonPath("$.count").value(5));
+    }
+
+    @Test
+    void countByCategory_withoutParam_returns400() throws Exception {
+        mockMvc.perform(get("/api/games/stats/count"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
     }
 }

@@ -4,7 +4,12 @@ import com.ua.boardgameshop.service.BoardGameService;
 import com.ua.boardgameshop.web.dto.BoardGameCardDto;
 import com.ua.boardgameshop.web.dto.BoardGameDetailDto;
 import com.ua.boardgameshop.web.dto.BoardGameRequest;
+import com.ua.boardgameshop.web.dto.CategoryCountDto;
+import com.ua.boardgameshop.web.dto.PageDto;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -33,6 +38,31 @@ public class BoardGameController {
     @GetMapping
     public List<BoardGameCardDto> list(@RequestParam(required = false) String category) {
         return boardGameService.findAll(category);
+    }
+
+    /**
+     * Пагінований і сортований перелік: {@code ?page=0&size=10&sort=price,desc}
+     * плюс необов'язкові фільтри {@code category} і {@code publisher}.
+     */
+    @GetMapping("/page")
+    public PageDto<BoardGameCardDto> page(
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String publisher,
+            @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
+        return boardGameService.findPage(category, publisher, pageable);
+    }
+
+    /** Ігри на швидку партію (до 45 хв) — читаються з SQL-view quick_board_games. */
+    @GetMapping("/quick")
+    public PageDto<BoardGameCardDto> quick(
+            @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
+        return boardGameService.findQuickGames(pageable);
+    }
+
+    /** Кількість ігор у категорії — через збережену функцію count_games_by_category. */
+    @GetMapping("/stats/count")
+    public CategoryCountDto countByCategory(@RequestParam String category) {
+        return boardGameService.countByCategory(category);
     }
 
     @GetMapping("/{id}")

@@ -1,0 +1,49 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-board-games
+      author: yevhen.loskutov
+      comment: Таблиця настільних ігор; типи й імена колонок відповідають сутності BoardGame
+      changes:
+        - createTable:
+            tableName: board_games
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints: { primaryKey: true, nullable: false }
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints: { nullable: false }
+              - column:
+                  name: publisher
+                  type: varchar(255)
+                  constraints: { nullable: false }
+              - column:
+                  name: price
+                  type: numeric(10, 2)
+                  constraints: { nullable: false }
+              - column:
+                  name: players_range
+                  type: varchar(20)
+                  constraints: { nullable: false }
+              - column:
+                  name: play_time_minutes
+                  type: int
+                  constraints: { nullable: false }
+              - column:
+                  name: thumbnail_url
+                  type: varchar(512)
+              - column:
+                  name: rules_summary
+                  type: varchar(2000)
+              - column:
+                  name: category
+                  type: varchar(100)
+                  constraints: { nullable: false }
+        - createIndex:
+            tableName: board_games
+            indexName: idx_board_games_category
+            columns:
+              - column: { name: category }

@@ -1,0 +1,11 @@
+databaseChangeLog:
+  # Міграція ДАНИХ (а не схеми): проставляє заглушку обкладинки там, де її немає.
+  - changeSet:
+      id: 005-fill-missing-thumbnails
+      author: yevhen.loskutov
+      changes:
+        - update:
+            tableName: board_games
+            columns:
+              - column: {name: thumbnail_url, value: "/images/games/placeholder.jpg"}
+            where: "thumbnail_url IS NULL"

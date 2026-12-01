@@ -1,9 +1,12 @@
 package com.ua.boardgameshop.web.error;
 
 import com.ua.boardgameshop.exception.BoardGameNotFoundException;
+import com.ua.boardgameshop.exception.UnsupportedSortException;
+import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -42,5 +45,27 @@ public class GlobalExceptionHandler {
         return new ErrorResponse(400, "Bad Request",
                 "Некоректне значення параметра '" + ex.getName() + "'",
                 List.of(ex.getName() + ": " + ex.getValue()));
+    }
+
+    /** Невідоме поле в ?sort=... для JPA-запитів (напр. sort=foo). */
+    @ExceptionHandler(PropertyReferenceException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleBadSortProperty(PropertyReferenceException ex) {
+        return new ErrorResponse(400, "Bad Request",
+                "Некоректне поле сортування '" + ex.getPropertyName() + "'", List.of());
+    }
+
+    /** Непідтримуване поле сортування у view / in-memory реалізації. */
+    @ExceptionHandler(UnsupportedSortException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleUnsupportedSort(UnsupportedSortException ex) {
+        return new ErrorResponse(400, "Bad Request", ex.getMessage(), List.of());
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleMissingParam(MissingServletRequestParameterException ex) {
+        return new ErrorResponse(400, "Bad Request",
+                "Відсутній обов'язковий параметр '" + ex.getParameterName() + "'", List.of());
     }
 }

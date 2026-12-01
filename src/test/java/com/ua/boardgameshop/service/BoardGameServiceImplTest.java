@@ -7,7 +7,13 @@ import com.ua.boardgameshop.service.mapper.BoardGameMapper;
 import com.ua.boardgameshop.web.dto.BoardGameCardDto;
 import com.ua.boardgameshop.web.dto.BoardGameDetailDto;
 import com.ua.boardgameshop.web.dto.BoardGameRequest;
+import com.ua.boardgameshop.web.dto.CategoryCountDto;
+import com.ua.boardgameshop.web.dto.PageDto;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -172,5 +178,46 @@ class BoardGameServiceImplTest {
 
         assertThatThrownBy(() -> service.delete(999L))
                 .isInstanceOf(BoardGameNotFoundException.class);
+    }
+
+    // ---------- pagination / view / function ----------
+
+    @Test
+    void findPage_mapsSpringPageToPageDto() {
+        Pageable pageable = PageRequest.of(1, 2, Sort.by(Sort.Direction.DESC, "price"));
+        BoardGame game = catan(3L);
+        when(repository.findPage("Сімейна стратегія", null, pageable))
+                .thenReturn(new PageImpl<>(List.of(game), pageable, 5));
+        when(mapper.toCard(game)).thenReturn(catanCard(3L));
+
+        PageDto<BoardGameCardDto> page = service.findPage("Сімейна стратегія", null, pageable);
+
+        assertThat(page.content()).extracting(BoardGameCardDto::id).containsExactly(3L);
+        assertThat(page.page()).isEqualTo(1);
+        assertThat(page.size()).isEqualTo(2);
+        assertThat(page.totalElements()).isEqualTo(5);
+        assertThat(page.totalPages()).isEqualTo(3);
+    }
+
+    @Test
+    void findQuickGames_delegatesToRepository() {
+        Pageable pageable = PageRequest.of(0, 10);
+        when(repository.findQuickGames(pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        PageDto<BoardGameCardDto> page = service.findQuickGames(pageable);
+
+        assertThat(page.content()).isEmpty();
+        assertThat(page.totalElements()).isZero();
+        verify(repository).findQuickGames(pageable);
+    }
+
+    @Test
+    void countByCategory_returnsDto() {
+        when(repository.countByCategory("Кооперативна")).thenReturn(4L);
+
+        CategoryCountDto dto = service.countByCategory("Кооперативна");
+
+        assertThat(dto.category()).isEqualTo("Кооперативна");
+        assertThat(dto.count()).isEqualTo(4L);
     }
 }

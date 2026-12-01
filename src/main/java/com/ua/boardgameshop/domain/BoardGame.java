@@ -1,18 +1,51 @@
 package com.ua.boardgameshop.domain;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
 import java.math.BigDecimal;
 
+/**
+ * Доменна сутність «настільна гра». JPA-анотації описують відображення на таблицю
+ * {@code board_games}; саму таблицю створює Liquibase (001-create-board-games.yaml).
+ */
+@Entity
+@Table(name = "board_games")
 public class BoardGame {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false)
     private String name;
+
+    @Column(nullable = false)
     private String publisher;
+
+    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
+
+    @Column(name = "players_range", nullable = false, length = 20)
     private String playersRange;
+
+    @Column(name = "play_time_minutes", nullable = false)
     private Integer playTimeMinutes;
+
+    @Column(name = "thumbnail_url", length = 512)
     private String thumbnailUrl;
+
+    @Column(name = "rules_summary", length = 2000)
     private String rulesSummary;
+
+    @Column(nullable = false, length = 100)
     private String category;
 
+    /** Потрібен JPA. */
     public BoardGame() {
     }
 

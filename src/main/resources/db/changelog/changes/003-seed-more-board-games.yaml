@@ -1,0 +1,45 @@
+databaseChangeLog:
+  # Нові дані додаються ЛИШЕ новим changeSet'ом: 002 уже застосовано, і його контрольна сума
+  # зафіксована в DATABASECHANGELOG — правка 002 зламала б старт застосунку.
+  - changeSet:
+      id: 003-seed-more-board-games
+      author: yevhen.loskutov
+      comment: Ще 3 ігри (другий seed-changeSet)
+      changes:
+        - insert:
+            tableName: board_games
+            columns:
+              - column: {name: id, valueNumeric: 21}
+              - column: {name: name, value: "Еволюція"}
+              - column: {name: publisher, value: "Rightgames"}
+              - column: {name: price, valueNumeric: 890.00}
+              - column: {name: players_range, value: "2–4"}
+              - column: {name: play_time_minutes, valueNumeric: 60}
+              - column: {name: thumbnail_url, value: "/images/games/evolution.jpg"}
+              - column: {name: rules_summary, value: "Розвивайте тварин властивостями, щоб вони вижили в боротьбі за їжу та не стали чиєюсь здобиччю."}
+              - column: {name: category, value: "Сімейна стратегія"}
+        - insert:
+            tableName: board_games
+            columns:
+              - column: {name: id, valueNumeric: 22}
+              - column: {name: name, value: "Рейдери Північного моря"}
+              - column: {name: publisher, value: "Garphill Games"}
+              - column: {name: price, valueNumeric: 1690.00}
+              - column: {name: players_range, value: "2–4"}
+              - column: {name: play_time_minutes, valueNumeric: 80}
+              - column: {name: rules_summary, value: "Вікінги збирають команду, грабують поселення й підносять трофеї ярлу."}
+              - column: {name: category, value: "Економічна стратегія"}
+        - insert:
+            tableName: board_games
+            columns:
+              - column: {name: id, valueNumeric: 23}
+              - column: {name: name, value: "Ліхтарі"}
+              - column: {name: publisher, value: "Renegade Game Studios"}
+              - column: {name: price, valueNumeric: 790.00}
+              - column: {name: players_range, value: "2–4"}
+              - column: {name: play_time_minutes, valueNumeric: 30}
+              - column: {name: thumbnail_url, value: "/images/games/lanterns.jpg"}
+              - column: {name: rules_summary, value: "Викладайте плитки на озеро, щоб засвітити кольорові ліхтарі до свята врожаю."}
+              - column: {name: category, value: "Сімейна стратегія"}
+        - sql:
+            sql: "ALTER TABLE board_games ALTER COLUMN id RESTART WITH 24"

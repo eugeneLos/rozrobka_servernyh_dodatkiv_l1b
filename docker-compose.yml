@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: boardgame-shop-db
+    environment:
+      POSTGRES_DB: boardgames
+      POSTGRES_USER: boardgame
+      POSTGRES_PASSWORD: boardgame
+      TZ: Europe/Kiev
+    ports:
+      - "5432:5432"
+    volumes:
+      - boardgame-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U boardgame -d boardgames"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  boardgame-db-data:
